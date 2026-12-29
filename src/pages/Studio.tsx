@@ -42,7 +42,9 @@ export default function Studio({ initial }: { initial: Source }) {
   const stream = useRef<MediaStream | null>(null), t0 = useRef(performance.now());
   const set = <K extends keyof Options>(k: K, v: Options[K]) => setO((p) => ({ ...p, [k]: v }));
 
-  const stopCam = useCallback(() => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setCamOn(false); }, []);
+  /** Bumped by stopCam, so a camera start that is still pending knows it was cancelled. */
+  const camReq = useRef(0);
+  const stopCam = useCallback(() => { camReq.current++; stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setCamOn(false); }, []);
   useEffect(() => stopCam, [stopCam]);
   useEffect(() => () => { if (media instanceof HTMLVideoElement) media.pause(); }, [media]);
   useEffect(() => { if (media instanceof HTMLVideoElement && mode === "Video") { if (paused) media.pause(); else void media.play().catch(() => undefined); } }, [paused, media, mode]);
@@ -85,14 +87,22 @@ export default function Studio({ initial }: { initial: Source }) {
   }, []);
 
   const startCam = async () => {
+    stopCam();
+    const req = camReq.current;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      // The person may have left Camera mode while the permission prompt was open.
+      if (req !== camReq.current) { s.getTracks().forEach((t) => t.stop()); return; }
       stream.current = s;
       const v = document.createElement("video");
       Object.assign(v, { srcObject: s, muted: true, playsInline: true });
       await v.play();
+      if (req !== camReq.current) return;
       setMedia(v); setCamOn(true); setPaused(false);
-    } catch { toast("Camera unavailable. Allow camera access in your browser and try again.", "err"); }
+    } catch {
+      if (req !== camReq.current) return;
+      stopCam(); toast("Camera unavailable. Allow camera access in your browser and try again.", "err");
+    }
   };
 
   const empty = (text.current || "").trim() === "";

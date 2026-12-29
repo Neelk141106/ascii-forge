@@ -64,6 +64,12 @@
 <td><b>Draw pad.</b> Paint with characters. Pen, eraser, flood fill, undo and mirror symmetry.</td>
 </tr>
 <tr>
+<td colspan="2"><img src="docs/camera-mode.png" alt="Camera mode converting a live webcam feed into ASCII art"></td>
+</tr>
+<tr>
+<td colspan="2"><b>Camera mode.</b> Turn your webcam feed into live ASCII art with adjustable detail, contrast and brightness.</td>
+</tr>
+<tr>
 <td colspan="2"><img src="docs/gallery.jpg" alt="The gallery of saved creations with thumbnails, search and filters"></td>
 </tr>
 <tr>

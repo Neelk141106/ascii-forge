@@ -1,10 +1,12 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createHmac, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import path from "node:path";
-import { CreationInput, CreationPatch, ProfileInput, SignInInput, SignUpInput, type Creation, type User } from "../shared/schema.js";
+import { CreationInput, CreationPatch, ForgotInput, ProfileInput, RESET_MINUTES, ResetInput, SignInInput, SignUpInput, type Creation, type User } from "../shared/schema.js";
 import { DATA_DIR, db, type StoredUser } from "./db.js";
+import { mailReady, sendResetLink } from "./mail.js";
 
 const COOKIE = "af_session";
 const WEEK = 7 * 24 * 3600;
@@ -26,30 +28,34 @@ const SECRET = loadSecret();
 
 // ---- sessions: signed, expiring token in an HttpOnly cookie ----
 const sig = (p: string) => createHmac("sha256", SECRET).update(p).digest("base64url");
-const sign = (uid: string) => { const p = `${uid}.${Math.floor(Date.now() / 1000) + WEEK}`; return `${p}.${sig(p)}`; };
-function verify(token?: string): string | null {
-  if (!token) return null;
+/** Also covers the time of the last password reset, so a reset ends every older session. */
+const sessionSig = (u: StoredUser, exp: string) => sig(`${u.id}.${exp}${u.pwChangedAt ? `.${u.pwChangedAt}` : ""}`);
+const sign = (u: StoredUser) => { const exp = String(Math.floor(Date.now() / 1000) + WEEK); return `${u.id}.${exp}.${sessionSig(u, exp)}`; };
+async function verify(token?: string): Promise<StoredUser | undefined> {
+  if (!token) return undefined;
   const [uid, exp, s] = token.split(".");
-  if (!uid || !exp || !s) return null;
-  const good = Buffer.from(sig(`${uid}.${exp}`)), got = Buffer.from(s);
-  if (good.length !== got.length || !timingSafeEqual(good, got)) return null;
-  return Number(exp) > Date.now() / 1000 ? uid : null;
+  if (!uid || !exp || !s || !(Number(exp) > Date.now() / 1000)) return undefined;
+  const u = await db.getUserById(uid);
+  if (!u) return undefined;
+  const good = Buffer.from(sessionSig(u, exp)), got = Buffer.from(s);
+  return good.length === got.length && timingSafeEqual(good, got) ? u : undefined;
 }
 const readCookie = (q: Request) => q.headers.cookie?.split(";").map((s) => s.trim()).find((s) => s.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
-const setSession = (r: Response, uid: string) =>
-  r.setHeader("Set-Cookie", `${COOKIE}=${sign(uid)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${WEEK}${process.env.COOKIE_SECURE || process.env.VERCEL ? "; Secure" : ""}`);
+const setSession = (r: Response, u: StoredUser) =>
+  r.setHeader("Set-Cookie", `${COOKIE}=${sign(u)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${WEEK}${process.env.COOKIE_SECURE || process.env.VERCEL ? "; Secure" : ""}`);
 const clearSession = (r: Response) => r.setHeader("Set-Cookie", `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
 
+const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 const hashPw = async (pw: string, salt: Buffer) => (await scrypt(pw, salt, 64)).toString("hex");
 const pub = (u: StoredUser): User => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt });
 const firstError = (e: { issues: { message: string }[] }) => e.issues[0]?.message ?? "Invalid input";
 
-// Basic brute-force guard: 10 sign-in attempts per 5 minutes per IP + email.
+// Basic brute-force guard: a number of attempts per 5 minutes per key. Sign-in uses IP + email.
 const attempts = new Map<string, { n: number; t: number }>();
-function limited(key: string): boolean {
+function limited(key: string, max = 10): boolean {
   const now = Date.now(), a = attempts.get(key);
   if (!a || now - a.t > 300_000) { attempts.set(key, { n: 1, t: now }); return false; }
-  return ++a.n > 10;
+  return ++a.n > max;
 }
 
 export const app = express();
@@ -57,8 +63,7 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
 
 const requireUser = async (q: Request, r: Response, next: NextFunction) => {
-  const id = verify(readCookie(q));
-  const u = id ? await db.getUserById(id) : undefined;
+  const u = await verify(readCookie(q));
   if (!u) { r.status(401).json({ error: "Please sign in" }); return; }
   r.locals.user = u;
   next();
@@ -75,7 +80,7 @@ app.post("/api/auth/signup", async (q, r) => {
   const hash = await hashPw(p.data.password, salt);
   const result: StoredUser = { id: randomUUID(), name: p.data.name, email: p.data.email, createdAt: new Date().toISOString(), salt: salt.toString("hex"), hash };
   if (!(await db.createUser(result))) { r.status(409).json({ error: "An account with this email already exists. Try signing in." }); return; }
-  setSession(r, result.id);
+  setSession(r, result);
   r.status(201).json(pub(result));
 });
 
@@ -88,8 +93,40 @@ app.post("/api/auth/signin", async (q, r) => {
   const ok = u && timingSafeEqual(Buffer.from(attempt), Buffer.from(u.hash));
   if (!u || !ok) { r.status(401).json({ error: "Wrong email or password" }); return; }
   attempts.delete(`${q.ip}|${p.data.email}`);
-  setSession(r, u.id);
+  setSession(r, u);
   r.json(pub(u));
+});
+
+app.post("/api/auth/forgot", async (q, r) => {
+  const p = ForgotInput.safeParse(q.body);
+  if (!p.success) { r.status(400).json({ error: firstError(p.error) }); return; }
+  if (!mailReady) { r.status(503).json({ error: "Password reset by email isn't set up on this site yet." }); return; }
+  if (limited(`forgot|${q.ip}`) || limited(`forgot|${p.data.email}`, 3)) { r.status(429).json({ error: "Too many attempts. Wait a few minutes and try again." }); return; }
+  // Same answer after the same wait, whether or not the account exists. A mail failure is only logged.
+  const wait = sleep(1000);
+  try {
+    const u = await db.getUserByEmail(p.data.email);
+    if (u) {
+      const token = randomBytes(32).toString("hex");
+      await db.addReset(hashToken(token), { userId: u.id, salt: u.salt }, RESET_MINUTES * 60);
+      await sendResetLink(u.email, token, RESET_MINUTES);
+    }
+  } catch (e) { console.error("Could not send a password reset link", e); }
+  await wait;
+  r.status(204).end();
+});
+
+app.post("/api/auth/reset", async (q, r) => {
+  const p = ResetInput.safeParse(q.body);
+  if (!p.success) { r.status(400).json({ error: firstError(p.error) }); return; }
+  const reset = await db.takeReset(hashToken(p.data.token));
+  const u = reset && (await db.getUserById(reset.userId));
+  if (!u || u.salt !== reset.salt) { r.status(400).json({ error: "This link has expired or was already used. Ask for a new one." }); return; }
+  const salt = randomBytes(16);
+  await db.setPassword(u.id, salt.toString("hex"), await hashPw(p.data.password, salt));
+  attempts.delete(`${q.ip}|${u.email}`);
+  clearSession(r);
+  r.status(204).end();
 });
 
 app.post("/api/auth/signout", (_q, r) => { clearSession(r); r.status(204).end(); });

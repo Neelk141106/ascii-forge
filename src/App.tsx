@@ -44,10 +44,15 @@ function Shell({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void
   );
 }
 
+const resetFromHash = () => /^#reset=([0-9a-f]+)$/.exec(location.hash)?.[1];
+
 function Gate({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   const { user, loading } = useAuth();
+  const [reset, setReset] = useState(resetFromHash);
+  useEffect(() => { const h = () => setReset(resetFromHash()); addEventListener("hashchange", h); return () => removeEventListener("hashchange", h); }, []);
+  const endReset = () => { history.replaceState(null, "", location.pathname); setReset(undefined); };
   if (loading) return <div className="splash"><pre>{"▚ ascii forge\nwarming up the glyphs…"}</pre></div>;
-  return user ? <Shell theme={theme} setTheme={setTheme} /> : <AuthPage />;
+  return user && !reset ? <Shell theme={theme} setTheme={setTheme} /> : <AuthPage resetToken={reset} endReset={endReset} />;
 }
 
 export default function App() {

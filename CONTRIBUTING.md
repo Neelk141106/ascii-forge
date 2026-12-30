@@ -11,7 +11,14 @@ Thanks for wanting to help! ASCII Forge is a small, friendly project, and every 
 | Ask a question or show off your art | Use [Discussions](../../discussions). |
 | Write some code | Pick a [good first issue](../../issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22). |
 
-If an issue interests you, comment "I'll take this" so nobody else duplicates the work. No need to wait for permission on small fixes.
+## Claiming an issue
+
+**The first person to comment on an issue gets it.**
+
+- Comment "I'll take this" before you start. A maintainer will then assign the issue to you.
+- If someone has already commented, please pick a different issue. A pull request for an issue claimed by someone else will not be merged, even if it is opened first.
+- If you can no longer work on an issue, leave a comment so that it can be passed on to the next person.
+- Small fixes that have no issue, such as typos, can go straight to a pull request.
 
 ## Set up in 2 minutes
 

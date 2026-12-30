@@ -7,6 +7,8 @@ export const RAMPS = {
   Dots: " ·∙•●",
   Binary: " 01",
   Minimal: " .oO@",
+  Weave: " ·╱╳╬▞▟█",
+  Quadrants: " ▝▗▘▖▀▄▐▞▚▌▟▙▛▜█",
 } as const;
 
 export type RampName = keyof typeof RAMPS | "Custom";

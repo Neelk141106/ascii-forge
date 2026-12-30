@@ -10,7 +10,7 @@ export const RAMPS = {
 } as const;
 
 export type RampName = keyof typeof RAMPS | "Custom";
-export type PaletteName = "color" | "aurora" | "mint" | "amber" | "rose" | "cyan" | "violet" | "ink";
+export type PaletteName = "color" | "aurora" | "mint" | "amber" | "rose" | "cyan" | "violet" | "ink" | "neon";
 export type Drawable = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
 
 export interface PaletteDef { label: string; bg: string; fg?: string; light?: boolean; swatch: string }
@@ -23,6 +23,12 @@ export const PALETTES: Record<PaletteName, PaletteDef> = {
   cyan: { label: "Ice", bg: "#040b0e", fg: "#5fe3ff", swatch: "#5fe3ff" },
   violet: { label: "Violet", bg: "#080612", fg: "#b69cff", swatch: "#b69cff" },
   ink: { label: "Ink on paper", bg: "#f6f2e8", fg: "#1d1f1b", light: true, swatch: "#f6f2e8" },
+  neon: {
+  label: "Neon Sunset",
+  bg: "#160B2E",
+  fg: "#FF5A36",
+  swatch: "linear-gradient(120deg,#4B1D75,#A52A74,#FF5A36,#FFC857)"
+},
 };
 
 export interface Options {

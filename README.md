@@ -121,7 +121,7 @@ The same scene, changed only by the character set and palette:
 
 | | Source | What happens |
 | :-: | --- | --- |
-| ░▒▓ | **Demo scenes** | Seven live procedural scenes with no upload needed: Starry Night, Aurora, Ocean Sunset, Galaxy, Matrix, Fire and Plasma. |
+| ░▒▓ | **Demo scenes** | Eight live procedural scenes with no upload needed: Starry Night, Aurora, Ocean Sunset, Galaxy, Matrix, Fire, Rotating Cube and Plasma. |
 | ◉ | **Image** | Drop in a picture. Drag and drop works anywhere on the page. |
 | ▶ | **Video** | Play a clip and watch it turn into moving text, with pause and mute. |
 | ● | **Camera** | Your webcam as live ASCII, mirrored like a selfie, with a **freeze** button to grab a frame. |

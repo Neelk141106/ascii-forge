@@ -10,7 +10,7 @@ const TOOLS: { m: Source; art: string; title: string; text: string }[] = [
   { m: "Camera", art: "┌──────┐\n│ ●  ▒ │\n└─┬──┬─┘", title: "Live camera", text: "See yourself in characters in real time, fully on your device." },
   { m: "Text", art: "▄▀█ █▀ █▀▀\n█▀█ ▄█ █▄▄", title: "Text banners", text: "Type a word and get giant lettering in five different fonts." },
   { m: "Draw", art: "  /\\_/\\\n ( o.o )\n  > ^ <", title: "Hand drawing", text: "Paint on a glyph grid with fill, undo and mirror symmetry." },
-  { m: "Demo", art: "░▒▓██▓▒░\n▒▓████▓▒\n░▒▓██▓▒░", title: "Live scenes", text: "Starry Night, Aurora, Ocean Sunset, Galaxy, Matrix, Fire and Plasma." },
+  { m: "Demo", art: "░▒▓██▓▒░\n▒▓████▓▒\n░▒▓██▓▒░", title: "Live scenes", text: "Starry Night, Aurora, Ocean Sunset, Galaxy, Matrix, Fire, Rotating Cube and Plasma." },
 ];
 const PROMPTS = [
   "Convert a portrait with the Dots set and Ink on paper.",

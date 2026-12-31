@@ -83,7 +83,34 @@ const fire: SceneFn = (u, v, t) => {
   return [255 * Math.min(1, i * 2.2), 255 * clamp01(i * 2.2 - .7), 255 * clamp01(i * 3 - 2.1)];
 };
 
+const FACES: RGB[] = [[255, 95, 150], [255, 200, 90], [70, 200, 255]];
+
+/** A box from -1 to 1 on each axis, ray-traced per pixel. The ray and the light are turned instead of the box. */
+const cube: SceneFn = (u, v, t) => {
+  const x = (u - .5) * 1.67, y = v - .5, r2 = x * x + y * y;
+  if (r2 < .22) { // the corners never reach further out than this
+    const ca = Math.cos(t * .7), sa = Math.sin(t * .7), cb = Math.cos(t * .45 + .6), sb = Math.sin(t * .45 + .6);
+    const turn = (a: number, b: number, c: number): RGB => { const k = c * cb - b * sb; return [a * ca - k * sa, b * cb + c * sb, a * sa + k * ca]; };
+    const o = turn(0, 0, -4.6), d = turn(x, y, 1.15);
+    let near = -Infinity, far = Infinity, ax = 0;
+    for (let i = 0; i < 3; i++) {
+      const a = (-1 - o[i]!) / d[i]!, b = (1 - o[i]!) / d[i]!, lo = Math.min(a, b);
+      if (lo > near) { near = lo; ax = i; }
+      far = Math.min(far, Math.max(a, b));
+    }
+    if (near < far) {
+      const at = (i: number) => Math.abs(o[i]! + d[i]! * near);
+      if (Math.max(at((ax + 1) % 3), at((ax + 2) % 3)) > .9) return [255, 250, 235];
+      const lit = .45 + .65 * Math.max(0, -Math.sign(d[ax]!) * turn(-.45, -.6, -.66)[ax]!), c = FACES[ax]!;
+      return [c[0] * lit, c[1] * lit, c[2] * lit];
+    }
+  }
+  const gl = Math.exp(-r2 / .16) * 34, hs = hash(Math.floor(u * 160), Math.floor(v * 100));
+  const tw = hs > .992 ? 150 * (.5 + .5 * Math.sin(t * 2 + hs * 99)) : 0;
+  return [6 + gl * .8 + tw, 8 + gl * .6 + tw, 20 + gl * 1.6 + tw];
+};
+
 export const SCENES: Record<string, SceneFn> = {
-  "Starry Night": starry, Aurora: aurora, "Ocean Sunset": ocean, Galaxy: galaxy, Matrix: matrix, Fire: fire,
+  "Starry Night": starry, Aurora: aurora, "Ocean Sunset": ocean, Galaxy: galaxy, Matrix: matrix, Fire: fire, "Rotating Cube": cube,
 };
 export const SCENE_NAMES = [...Object.keys(SCENES), "Plasma"];

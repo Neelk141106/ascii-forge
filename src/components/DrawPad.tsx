@@ -80,18 +80,18 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
         <div className="group">
           <h4>Tool</h4>
           <div className="seg small">
-            {(["pen", "erase", "fill"] as Tool[]).map((t) => <button key={t} className={tool === t ? "on" : ""} onClick={() => setTool(t)}>{t === "pen" ? "✎ Pen" : t === "erase" ? "⌫ Erase" : "▨ Fill"}</button>)}
+            {(["pen", "erase", "fill"] as Tool[]).map((t) => <button key={t} aria-pressed={tool === t} className={tool === t ? "on" : ""} onClick={() => setTool(t)}>{t === "pen" ? <><span aria-hidden="true">✎</span> Pen</> : t === "erase" ? <><span aria-hidden="true">⌫</span> Erase</> : <><span aria-hidden="true">▨</span> Fill</>}</button>)}
           </div>
         </div>
         <div className="group">
           <h4>Glyph</h4>
           <input className="glyph-in" maxLength={1} value={pen === " " ? "" : pen} placeholder="⎵" onChange={(e) => setPen(e.target.value || " ")} aria-label="Pen character" />
-          <div className="chips">{QUICK.map((ch) => <button key={ch} className={"chip" + (pen === ch ? " on" : "")} onClick={() => { setPen(ch); setTool("pen"); }}>{ch}</button>)}</div>
+          <div className="chips">{QUICK.map((ch) => <button key={ch} aria-pressed={pen === ch} className={"chip" + (pen === ch ? " on" : "")} onClick={() => { setPen(ch); setTool("pen"); }}>{ch}</button>)}</div>
         </div>
         <div className="group">
           <h4>Colour</h4>
           <div className="dots">
-            {SWATCHES.map((s) => <button key={s} className={"dot" + (col === s ? " on" : "")} style={{ background: s }} onClick={() => setCol(s)} aria-label={`Colour ${s}`} />)}
+            {SWATCHES.map((s) => <button key={s} aria-pressed={col === s} className={"dot" + (col === s ? " on" : "")} style={{ background: s }} onClick={() => setCol(s)} aria-label={`Colour ${s}`} />)}
             <input type="color" value={col} onChange={(e) => setCol(e.target.value)} className="picker" aria-label="Custom colour" />
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
           <label className="chk"><input type="checkbox" checked={sym} onChange={(e) => setSym(e.target.checked)} /> Mirror symmetry</label>
           <label className="chk"><input type="checkbox" checked={lines} onChange={(e) => setLines(e.target.checked)} /> Show grid lines</label>
         </div>
-        <div className="row"><button className="btn sm" onClick={undo}>↶ Undo</button><button className="btn sm danger" onClick={clear}>Clear</button></div>
+        <div className="row"><button className="btn sm" onClick={undo}><span aria-hidden="true">↶</span> Undo</button><button className="btn sm danger" onClick={clear}>Clear</button></div>
         <p className="hint">Click and drag to paint characters. Fill flood-fills a region.</p>
       </aside>
       <div className="stage">

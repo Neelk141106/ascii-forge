@@ -207,14 +207,14 @@ export default function Studio({ initial }: { initial: Source }) {
     <div className="studio wrap">
       <div className="studio-top">
         <div className="seg modes" role="tablist">
-          {SOURCES.map((m) => <button key={m} role="tab" aria-selected={m === mode} className={m === mode ? "on" : ""} onClick={() => choose(m)}><i>{GLYPH[m]}</i>{m}</button>)}
+          {SOURCES.map((m) => <button key={m} role="tab" aria-selected={m === mode} className={m === mode ? "on" : ""} onClick={() => choose(m)}><i aria-hidden="true">{GLYPH[m]}</i>{m}</button>)}
         </div>
         <div className="actions">
           <button className="btn sm" onClick={copy}>Copy</button>
           <button className="btn sm" onClick={saveTxt}>.txt</button>
           <button className="btn sm" onClick={savePng}>.png</button>
           <button className="btn sm" onClick={full} aria-label="Fullscreen">⛶</button>
-          <button className="btn pri sm" onClick={openSave}>♥ Save</button>
+          <button className="btn pri sm" onClick={openSave}><span aria-hidden="true">♥</span> Save</button>
         </div>
       </div>
 
@@ -225,26 +225,26 @@ export default function Studio({ initial }: { initial: Source }) {
               <div className="group">
                 <h4>Source</h4>
                 {mode === "Demo" && (
-                  <div className="chips">{SCENE_NAMES.map((s) => <button key={s} className={"chip" + (s === scene ? " on" : "")} onClick={() => pickScene(s)}>{s}</button>)}</div>
+                  <div className="chips">{SCENE_NAMES.map((s) => <button key={s} aria-pressed={s === scene} className={"chip" + (s === scene ? " on" : "")} onClick={() => pickScene(s)}>{s}</button>)}</div>
                 )}
                 {(mode === "Image" || mode === "Video") && (
                   <>
                     <label className="file btn">{media ? "Choose another" : `Choose ${mode === "Image" ? "an image" : "a video"}`}
                       <input type="file" accept={mode === "Image" ? "image/*" : "video/*"} onChange={(e) => loadFile(e.target.files?.[0])} />
                     </label>
-                    {mode === "Video" && media && <div className="row"><button className="btn sm" onClick={() => setPaused((p) => !p)}>{paused ? "▶ Play" : "❚❚ Pause"}</button><button className="btn sm" onClick={() => setMuted((m) => !m)}>{muted ? "Sound on" : "Sound off"}</button></div>}
+                    {mode === "Video" && media && <div className="row"><button className="btn sm" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? <><span aria-hidden="true">▶</span> Play</> : <><span aria-hidden="true">❚❚</span> Pause</>}</button><button className="btn sm" aria-pressed={!muted} onClick={() => setMuted((m) => !m)}>{muted ? "Sound on" : "Sound off"}</button></div>}
                   </>
                 )}
                 {mode === "Camera" && (
                   <div className="row">
                     <button className={"btn " + (camOn ? "danger" : "pri")} onClick={camOn ? () => { stopCam(); setMedia(null); } : startCam}>{camOn ? "Stop camera" : "Start camera"}</button>
-                    {camOn && <button className="btn" onClick={() => setPaused((p) => !p)}>{paused ? "▶ Resume" : "❄ Freeze"}</button>}
+                    {camOn && <button className="btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? <><span aria-hidden="true">▶</span> Resume</> : <><span aria-hidden="true">❄</span> Freeze</>}</button>}
                   </div>
                 )}
                 {mode === "Text" && (
                   <>
                     <input value={word} maxLength={14} onChange={(e) => setWord(e.target.value)} aria-label="Your text" placeholder="Type something" />
-                    <div className="chips">{FONTS.map((f) => <button key={f.label} className={"chip" + (font === f.css ? " on" : "")} onClick={() => setFont(f.css)}>{f.label}</button>)}</div>
+                    <div className="chips">{FONTS.map((f) => <button key={f.label} aria-pressed={font === f.css} className={"chip" + (font === f.css ? " on" : "")} onClick={() => setFont(f.css)}>{f.label}</button>)}</div>
                   </>
                 )}
                 {info && <p className="hint">{info}</p>}
@@ -270,7 +270,7 @@ export default function Studio({ initial }: { initial: Source }) {
                 <h4>Palette</h4>
                 <div className="swatches">
                   {(Object.keys(PALETTES) as PaletteName[]).map((k) => (
-                    <button key={k} className={"sw" + (o.palette === k ? " on" : "")} style={{ background: PALETTES[k].swatch }} title={PALETTES[k].label} aria-label={PALETTES[k].label} onClick={() => set("palette", k)} />
+                    <button key={k} aria-pressed={o.palette === k} className={"sw" + (o.palette === k ? " on" : "")} style={{ background: PALETTES[k].swatch }} title={PALETTES[k].label} aria-label={PALETTES[k].label} onClick={() => set("palette", k)} />
                   ))}
                 </div>
                 <p className="hint">{PALETTES[o.palette].label}</p>
@@ -283,7 +283,7 @@ export default function Studio({ initial }: { initial: Source }) {
               <AsciiCanvas getSource={getSource} options={o} live={live} textRef={text} canvasRef={canvas} />
               {needsMedia && (
                 <div className="drop">
-                  <pre>{"┌ ─ ─ ─ ─ ─ ─ ┐\n   drop here\n└ ─ ─ ─ ─ ─ ─ ┘"}</pre>
+                  <pre aria-hidden="true">{"┌ ─ ─ ─ ─ ─ ─ ┐\n   drop here\n└ ─ ─ ─ ─ ─ ─ ┘"}</pre>
                   <p>{HELP[mode]}</p>
                   {mode === "Camera" && <button className="btn pri" onClick={startCam}>Start camera</button>}
                 </div>

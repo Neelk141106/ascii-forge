@@ -25,7 +25,7 @@ function Shell({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void
       <header className="topbar">
         <button className="logo" onClick={() => go("home")}><span>▚</span> ascii forge</button>
         <nav className="tabs" aria-label="Main">
-          {NAV.map(([v, label, g]) => <button key={v} className={view === v ? "on" : ""} onClick={() => go(v, v === "studio" ? "Demo" : undefined)}><i>{g}</i><span>{label}</span></button>)}
+          {NAV.map(([v, label, g]) => <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v, v === "studio" ? "Demo" : undefined)}><i aria-hidden="true">{g}</i><span>{label}</span></button>)}
         </nav>
         <div className="me">
           <button className="icon-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme" title="Toggle theme">{theme === "dark" ? "☀" : "☾"}</button>

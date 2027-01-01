@@ -8,8 +8,8 @@
 }
 :root[data-theme=light]{
   --bg:#f3f1ea;--bg2:#ebe8df;--glass:rgba(255,255,255,.72);--solid:#fffdf8;--line:rgba(20,32,26,.11);--line2:rgba(20,32,26,.22);
-  --ink:#14201a;--mut:#5d6b62;--mint:#0a8f45;--teal:#0a9c8f;--violet:#6d4fe0;--pink:#c4278f;--accent:#0a8f45;--on-accent:#fff;--danger:#d63a55;
-  --grad:linear-gradient(100deg,#0a8f45,#0a9c8f 40%,#6d4fe0 75%,#c4278f);--shadow:0 20px 50px -24px rgba(20,32,26,.35);--glow:0 0 26px rgba(10,143,69,.25);
+  --ink:#14201a;--mut:#5d6b62;--mint:#077036;--teal:#07736a;--violet:#6d4fe0;--pink:#c4278f;--accent:#077036;--on-accent:#fff;--danger:#b82540;
+  --grad:linear-gradient(100deg,#077036,#07736a 40%,#6d4fe0 75%,#c4278f);--shadow:0 20px 50px -24px rgba(20,32,26,.35);--glow:0 0 26px rgba(7,112,54,.25);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -40,7 +40,8 @@ pre{font-family:var(--mono);margin:0}
 .icon-btn:hover{color:var(--ink);background:var(--line);border-color:var(--line)}
 .icon-btn.fav{color:var(--pink)}
 input,select{width:100%;background:color-mix(in srgb,var(--solid) 80%,transparent);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;transition:.15s}
-input:focus,select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+input:focus,select:focus{border-color:var(--accent)}
+input:focus-visible,select:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px;cursor:pointer}
 select option{background:var(--solid);color:var(--ink)}
 input[type=range]{padding:0;height:6px;accent-color:var(--accent);background:transparent;border:0;box-shadow:none}
@@ -208,6 +209,7 @@ input[type=checkbox]{width:auto;accent-color:var(--accent)}
 .rng{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}
 .rng input{grid-column:1/-1}
 .file{position:relative;overflow:hidden;cursor:pointer}
+.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .ramp-preview{font:12px var(--mono);color:var(--mut);background:#070a0b;border:1px solid var(--line);border-radius:10px;padding:7px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:1px}
 :root[data-theme=light] .ramp-preview{background:#f6f2e8}

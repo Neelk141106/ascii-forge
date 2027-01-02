@@ -64,6 +64,12 @@
 <td><b>Draw pad.</b> Paint with characters. Pen, eraser, flood fill, undo and mirror symmetry.</td>
 </tr>
 <tr>
+<td colspan="2"><img src="docs/camera-mode.png" alt="Camera mode converting a live webcam feed into ASCII art"></td>
+</tr>
+<tr>
+<td colspan="2"><b>Camera mode.</b> Turn your webcam feed into live ASCII art with adjustable detail, contrast and brightness.</td>
+</tr>
+<tr>
 <td colspan="2"><img src="docs/gallery.jpg" alt="The gallery of saved creations with thumbnails, search and filters"></td>
 </tr>
 <tr>
@@ -186,8 +192,9 @@ The whole app, client and API, runs on **Vercel**'s free plan.
 1. **Import the repo** into Vercel. The Vite preset is picked up automatically.
 2. **Add a database.** Install [Upstash for Redis](https://vercel.com/marketplace/upstash) from the Vercel Marketplace (free plan) and connect it to your project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
 3. **Add a secret.** In **Settings → Environment Variables**, add `SESSION_SECRET` with the output of `openssl rand -hex 32`.
-4. **Redeploy.** New variables only apply to new deployments.
-5. **Check it:** open `/api/health` on your site. You should see `{"ok":true}`.
+4. **Optional: password reset emails.** Create a [Resend](https://resend.com) API key and add `RESEND_API_KEY` and `MAIL_FROM`. Without them everything else works, and "Forgot password?" says it isn't set up.
+5. **Redeploy.** New variables only apply to new deployments.
+6. **Check it:** open `/api/health` on your site. You should see `{"ok":true}`.
 
 If the function fails to start, its log says exactly what is missing: `No Redis database connected` or `SESSION_SECRET is not set`.
 
@@ -232,6 +239,7 @@ The same Express app (`server/app.ts`) runs two ways: as a **serverless function
 - Passwords are **salted and hashed with scrypt**. Plain passwords are never stored.
 - Sessions are **HMAC-signed, expiring tokens** in `HttpOnly`, `SameSite=Lax` cookies that last 7 days, with `Secure` on in production. They are stateless, so they work across serverless instances.
 - Sign-in is **rate limited** (10 tries per 5 minutes per IP and email). On serverless the counter is per instance, so think of it as a speed bump rather than a hard wall.
+- Password reset links are **random, single-use and valid for 30 minutes**. Only a hash of the token is stored. A reset signs out every device and voids older links, and asking for one gives the same answer whether or not the email exists.
 - Sign-in does the same hashing work whether or not the email exists and gives one generic error, so it does not reveal which emails are registered.
 - Every creation query is **scoped to the signed-in user** on the server.
 - All input is **validated on the server** with Zod, using the same schemas the client is typed against.
@@ -248,6 +256,8 @@ All routes live under `/api`. Bodies are JSON, validated with Zod. Creation rout
 | `POST` | `/api/auth/signup` | Create an account and start a session. |
 | `POST` | `/api/auth/signin` | Sign in (rate limited). |
 | `POST` | `/api/auth/signout` | Clear the session cookie. |
+| `POST` | `/api/auth/forgot` | Email a password reset link (rate limited). |
+| `POST` | `/api/auth/reset` | Set a new password with the token from the link. |
 | `GET` | `/api/auth/me` | The current user. |
 | `PATCH` | `/api/auth/me` | Rename yourself. |
 | `DELETE` | `/api/auth/me` | Delete your account and everything you saved. |
@@ -270,6 +280,9 @@ All routes live under `/api`. Bodies are JSON, validated with Zod. Creation rout
 | `KV_REST_API_URL` | On Vercel | Upstash Redis REST URL. Added by the Vercel integration. |
 | `KV_REST_API_TOKEN` | On Vercel | Upstash Redis REST token. Added by the Vercel integration. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Alternative names for the two above, if you create the database on Upstash directly. |
+| `RESEND_API_KEY` | For reset emails | [Resend](https://resend.com) API key. Locally you can leave it out: the reset link is printed in the terminal. |
+| `MAIL_FROM` | For reset emails | Sender, for example `ASCII Forge <hello@yourdomain.com>`. The domain must be verified in Resend. |
+| `APP_URL` | For reset emails, except on Vercel | Public address used in reset links. On Vercel it defaults to your production domain, and locally to `http://localhost:5173`. |
 | `COOKIE_SECURE` | Optional | Set to `1` to force `Secure` cookies over HTTPS on non-Vercel hosts. Always on when running on Vercel. |
 | `PORT` | Optional | Port for `npm start`. Defaults to `3001`. |
 
@@ -286,6 +299,7 @@ ascii-forge/
 ├── server/
 │   ├── app.ts            Express app: auth, sessions, creations routes
 │   ├── db.ts             Storage: JSON files locally, Upstash Redis in production
+│   ├── mail.ts           Password reset emails through Resend
 │   └── index.ts          Local / plain-Node entry: listen + serve dist/
 ├── shared/
 │   └── schema.ts         Zod schemas and types shared by client and server
@@ -308,6 +322,7 @@ ascii-forge/
 | `email:{email}` | The user's id. Written with `SET NX`, which keeps emails unique. |
 | `creation:{id}` | One saved creation. |
 | `ucr:{userId}` | A set of that user's creation ids. |
+| `reset:{tokenHash}` | A pending password reset. Expires after 30 minutes. |
 
 Each record is its own key, so concurrent serverless instances never overwrite each other.
 
@@ -323,7 +338,6 @@ Each record is its own key, so concurrent serverless instances never overwrite e
 
 - 🔗 Public share links for creations
 - 🎞️ Animated GIF and MP4 export for Camera, Video and Demo modes
-- ✉️ Password reset by email
 - 🔑 Sign in with GitHub or Google
 - 🌍 A community gallery
 

@@ -24,6 +24,7 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
   const [lines, setLines] = useState(true);
   const hist = useRef<Grid[]>([]);
   const down = useRef(false);
+  const saved = useRef(false);
 
   const draw = useCallback(() => {
     const c = canvasRef.current;
@@ -57,6 +58,7 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
   const flood = (i: number, j: number, next: Cell) => {
     const g = grid.current, from = key(g[j]![i]!);
     if (from === key(next)) return;
+    snap();
     const stack: [number, number][] = [[i, j]];
     while (stack.length) {
       const [a, b] = stack.pop()!;
@@ -65,12 +67,18 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
       stack.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
     }
   };
+  // The first change in a stroke saves an undo step, so one undo removes the whole stroke.
+  const put = (i: number, j: number, next: Cell) => {
+    if (key(grid.current[j]![i]!) === key(next)) return;
+    if (!saved.current) { snap(); saved.current = true; }
+    grid.current[j]![i] = next;
+  };
   const paint = (e: RPE) => {
     const [i, j] = cellAt(e);
     if (i < 0 || j < 0 || i >= GW || j >= GH) return;
     const next: Cell = tool === "erase" || pen === " " ? null : { ch: pen, col };
     if (tool === "fill") flood(i, j, next);
-    else { grid.current[j]![i] = next; if (sym) grid.current[j]![GW - 1 - i] = next; }
+    else { put(i, j, next); if (sym) put(GW - 1 - i, j, next); }
     draw();
   };
 
@@ -104,7 +112,7 @@ export default function DrawPad({ grid, textRef, canvasRef }: Props) {
       </aside>
       <div className="stage">
         <div className={"pad" + (lines ? " grid" : "")}>
-          <canvas ref={canvasRef} onPointerDown={(e) => { down.current = true; e.currentTarget.setPointerCapture(e.pointerId); paint(e); }}
+          <canvas ref={canvasRef} onPointerDown={(e) => { down.current = true; saved.current = false; e.currentTarget.setPointerCapture(e.pointerId); paint(e); }}
             onPointerMove={(e) => { if (down.current && tool !== "fill") paint(e); }} onPointerUp={() => { down.current = false; }} />
         </div>
       </div>

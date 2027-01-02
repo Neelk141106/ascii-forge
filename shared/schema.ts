@@ -3,15 +3,22 @@ import { z } from "zod";
 export const SOURCES = ["Demo", "Image", "Video", "Camera", "Text", "Draw"] as const;
 export type Source = (typeof SOURCES)[number];
 
+/** How long a password reset link works. */
+export const RESET_MINUTES = 30;
+
+const NewPassword = z.string().min(8, "Use at least 8 characters").max(100);
+
 export const SignUpInput = z.object({
   name: z.string().trim().min(2, "Tell us your name (2+ characters)").max(40),
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-  password: z.string().min(8, "Use at least 8 characters").max(100),
+  password: NewPassword,
 });
 export const SignInInput = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
   password: z.string().min(1, "Enter your password").max(100),
 });
+export const ForgotInput = SignInInput.pick({ email: true });
+export const ResetInput = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/, "This reset link is not valid"), password: NewPassword });
 export const ProfileInput = z.object({ name: z.string().trim().min(2, "Name is too short").max(40) });
 
 export type User = { id: string; name: string; email: string; createdAt: string };

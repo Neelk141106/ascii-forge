@@ -53,6 +53,7 @@ input[type=checkbox]{width:auto;accent-color:var(--accent)}
 .hint.center{text-align:center;padding:14px}
 .sub{color:var(--mut)}
 .form-err{color:var(--danger);font-size:13.5px;background:color-mix(in srgb,var(--danger) 12%,transparent);border:1px solid color-mix(in srgb,var(--danger) 35%,transparent);padding:9px 12px;border-radius:10px}
+.form-ok{color:var(--accent);font-size:13.5px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);padding:9px 12px;border-radius:10px}
 .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--solid) 70%,transparent);border:1px solid var(--line)}
 .seg button{flex:1;border:0;background:transparent;padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--mut);transition:.18s;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
@@ -135,6 +136,8 @@ input[type=checkbox]{width:auto;accent-color:var(--accent)}
 .bars{display:flex;gap:4px;flex:1}
 .bars i{height:5px;flex:1;border-radius:9px;background:var(--line2);transition:.25s}
 .bars i.on.s1{background:#ff6b81}.bars i.on.s2{background:#ffb454}.bars i.on.s3{background:#2ee6d6}.bars i.on.s4{background:#3dff8a}
+.forgot{align-self:flex-end;background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:0;margin-top:-6px}
+.forgot:hover{text-decoration:underline}
 .switch{text-align:center;color:var(--mut);font-size:14px}
 .switch button{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;padding:0}
 .switch button:hover{text-decoration:underline}

@@ -3,7 +3,9 @@ import path from "node:path";
 import { Redis } from "@upstash/redis";
 import type { Creation, CreationPatch, User } from "../shared/schema.js";
 
-export type StoredUser = User & { salt: string; hash: string };
+export type StoredUser = User & { salt: string; hash: string; pwChangedAt?: number };
+/** `salt` is the user's salt when the link was made. It changes with the password, which voids older links. */
+export type Reset = { userId: string; salt: string };
 
 /** Everything the API needs from storage. Two implementations below. */
 export interface Db {
@@ -12,6 +14,11 @@ export interface Db {
   getUserById(id: string): Promise<StoredUser | undefined>;
   getUserByEmail(email: string): Promise<StoredUser | undefined>;
   renameUser(id: string, name: string): Promise<StoredUser | undefined>;
+  setPassword(id: string, salt: string, hash: string): Promise<void>;
+  /** Keeps a password reset under the hash of its token, for `ttl` seconds. */
+  addReset(tokenHash: string, r: Reset, ttl: number): Promise<void>;
+  /** Returns the reset and removes it in one step, so a link works only once. */
+  takeReset(tokenHash: string): Promise<Reset | undefined>;
   /** Deletes the user and all of their creations. */
   deleteUser(id: string): Promise<void>;
   listCreations(userId: string): Promise<Creation[]>;
@@ -48,6 +55,7 @@ class Store<T> {
 function fileDb(): Db {
   const users = new Store<StoredUser>(path.join(DATA_DIR, "users.json"));
   const creations = new Store<Creation>(path.join(DATA_DIR, "creations.json"));
+  const resets = new Store<Reset & { tokenHash: string; expires: number }>(path.join(DATA_DIR, "resets.json"));
   return {
     createUser: (u) =>
       users.mutate((all) => {
@@ -62,6 +70,22 @@ function fileDb(): Db {
         const u = all.find((x) => x.id === id);
         if (u) u.name = name;
         return u;
+      }),
+    setPassword: (id, salt, hash) =>
+      users.mutate((all) => {
+        const u = all.find((x) => x.id === id);
+        if (u) Object.assign(u, { salt, hash, pwChangedAt: Date.now() });
+      }),
+    addReset: (tokenHash, r, ttl) =>
+      resets.mutate((all) => {
+        const now = Date.now();
+        all.splice(0, all.length, ...all.filter((x) => x.expires > now), { ...r, tokenHash, expires: now + ttl * 1000 });
+      }),
+    takeReset: (tokenHash) =>
+      resets.mutate((all) => {
+        const i = all.findIndex((x) => x.tokenHash === tokenHash);
+        const r = i < 0 ? undefined : all.splice(i, 1)[0];
+        return r && r.expires > Date.now() ? { userId: r.userId, salt: r.salt } : undefined;
       }),
     deleteUser: async (id) => {
       await users.mutate((all) => { const i = all.findIndex((x) => x.id === id); if (i >= 0) all.splice(i, 1); });
@@ -92,6 +116,7 @@ function fileDb(): Db {
 /*   email:{email}      -> user id (SET NX keeps emails unique)               */
 /*   creation:{id}      -> Creation                                           */
 /*   ucr:{userId}       -> set of that user's creation ids                    */
+/*   reset:{tokenHash}  -> Reset, expires by itself                           */
 /* -------------------------------------------------------------------------- */
 
 function redisDb(redis: Redis): Db {
@@ -118,6 +143,12 @@ function redisDb(redis: Redis): Db {
       await redis.set(`user:${id}`, u);
       return u;
     },
+    setPassword: async (id, salt, hash) => {
+      const u = await redis.get<StoredUser>(`user:${id}`);
+      if (u) await redis.set(`user:${id}`, { ...u, salt, hash, pwChangedAt: Date.now() });
+    },
+    addReset: async (tokenHash, r, ttl) => { await redis.set(`reset:${tokenHash}`, r, { ex: ttl }); },
+    takeReset: async (tokenHash) => (await redis.getdel<Reset>(`reset:${tokenHash}`)) ?? undefined,
     deleteUser: async (id) => {
       const u = await redis.get<StoredUser>(`user:${id}`);
       const ids = await redis.smembers(`ucr:${id}`);
